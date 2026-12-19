@@ -2,7 +2,7 @@
 
 Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it is unfinished, and we say where.
 
-> **0.1.2 fixes the Luxeuil runway.** In 0.1.0 and 0.1.1 an invisible collision box covered it, and a normal landing could destroy your aircraft. Please update.
+> **0.1.3 installs even if your BMS already has extra 3D models.** Our own models now live inside `Data\Add-On Nevadum`, not in the shared BMS folder; updating moves them there. Thanks to Arty for the report. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
 
 ## Install
 
@@ -16,10 +16,10 @@ Double-click `Nevadum.cmd` again whenever you like: it looks for a new version, 
 |---|---|
 | `.\Nevadum.ps1 -Check` | only look |
 | `.\Nevadum.ps1 -Rollback` | back to the version before the last update |
-| `.\Nevadum.ps1 -Remove` | remove it; your saved games are kept |
+| `.\Nevadum.ps1 -Remove` | remove it; your saved games and any file you changed are kept, in `Data\Nevadum saved games` |
 | `.\Nevadum.ps1 -BmsDir "D:\Falcon BMS 4.38"` | if BMS is not found |
 
-**Your Korea is never changed.** The script links or copies your own BMS files and applies our changes to the copies. It downloads no original BMS file, runs nothing it downloads, and needs no administrator rights. It is plain text: read it first if you wish.
+**Your Korea is never changed.** Everything we add goes into one folder, `Data\Add-On Nevadum`, plus one line in `Theater.lst`. The script links or copies your own BMS files and applies our changes to the copies. The links are the big Korean photo tiles (`.dds` in `NewTerrain`), to save about 30 GB: edit one in place and Korea changes too, so replace the file instead. It downloads no original BMS file, runs nothing it downloads, and needs no administrator rights. It is plain text: read it first if you wish.
 
 ## What is there
 
@@ -27,6 +27,7 @@ Double-click `Nevadum.cmd` again whenever you like: it looks for a new version, 
 - Satellite photos over the Jura, Switzerland and the Alps.
 - Luxeuil air base (LFSX), moved from a Korean base of the same shape.
 - A 30 m Montbéliarde cow on a wheel of cheese, south of the Luxeuil runway. She is cleared to stay.
+- Five scanned Mirage 2000s in our own colors beside the runway, and a stone with the name of the base.
 - Besançon and its Citadel, Nyon, Yvoire, the castles of Joux, Gruyères and Chillon, the Geneva fountain, and a statue of Guru Rinpoche on Lake Geneva.
 
 ## What is missing
@@ -45,7 +46,7 @@ Double-click `Nevadum.cmd` again whenever you like: it looks for a new version, 
 - **Nyon and Chillon**: swissBUILDINGS3D, swissALTI3D, © swisstopo.
 - **Scans**, simplified and placed on our relief: *Guru Rinpoche* by [episch3096](https://sketchfab.com/3d-models/none-d329a9419c9047679762b032d00e0ec3), *Fort de Joux* by [pierre391](https://sketchfab.com/3d-models/none-e717f0b5179844be8ff5f1e418598b45), *Gruyères* by [VirtualPhoto3D](https://sketchfab.com/3d-models/none-a2ccd6f349a548e19ad18c8bbc25ddc7), all CC BY 4.0.
 - **The giant cow** at Luxeuil: [Plastic cow - statue](https://sketchfab.com/3d-models/plastic-cow-statue-3f89ba2899194ed2beb521e637e9a0a1) by 3dhdscan, CC BY 4.0, cut from its base and repainted as a Montbéliarde.
-- **A scanned Mirage 2000**, included for the Luxeuil base but not parked yet: [M2000](https://sketchfab.com/3d-models/m2000-92e8859585ac46a29ed397d4a680828c) by KALLISTO.net, CC BY 4.0, simplified, canopy rebuilt, repainted.
+- **The Mirage 2000s** at Luxeuil: [M2000](https://sketchfab.com/3d-models/m2000-92e8859585ac46a29ed397d4a680828c) by KALLISTO.net, CC BY 4.0, simplified, canopy rebuilt, repainted.
 - **Falcon BMS** by Benchmark Sims. Nevadum is a fan project, not endorsed by them or by any of the above. Free, and for non-commercial use only, like BMS itself.
 
 Made by Didier, with Claude doing much of the digging and the scripts. ✌️

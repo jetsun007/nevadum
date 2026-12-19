@@ -5,7 +5,7 @@
   What it does
     * reads the list of files of the latest version (manifest.txt) and downloads only what changed, checking every byte (SHA-256)
     * links the Korean files you already have (no extra disk space) and patches copies of your own BMS files; no BMS file is downloaded
-    * adds one folder (Data\Add-On Nevadum), our own 3D models under numbers BMS does not use, and one line in Theater.lst
+    * adds one folder (Data\Add-On Nevadum) and one line in Theater.lst; a file of ours that you changed is never deleted, it goes to Data\Nevadum saved games
   What it never does
     * change a file of Korea or of another theater, run anything it downloads, ask for administrator rights, or send anything about you
 
@@ -46,6 +46,20 @@ public class Nevadum {
   public Nevadum(string data, string source) { Data = data; Source = source.TrimEnd('/', '\\'); ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 8; if (File.Exists(Installed)) Old = Manifest.Read(Installed); }
   static string Hash(Stream s) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant(); }
   static string HashFile(string f) { using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20)) return Hash(s); }
+  // Did the player change this file of ours? BMS itself rebuilds the two kinds left out here.
+  bool Changed(Entry e) {
+    string f = P(e.Path); if (!File.Exists(f) || e.Path.Contains("/HeightMaps/") || e.Path.EndsWith("/WavesDirectionMapXY.raw")) return false; var i = new FileInfo(f);
+    if (e.Action != "L" && i.Length != e.Size) return true; string k; if (e.Action != "L" && Times().TryGetValue(e.Path, out k) && k == i.LastWriteTimeUtc.Ticks.ToString()) return false; if (e.Action != "L" && e.Action != "C") return HashFile(f) != e.Sha;
+    string b = P(e.Base); if (!File.Exists(b)) return true; var j = new FileInfo(b);
+    return e.Action == "L" ? i.Length != j.Length || i.LastWriteTimeUtc != j.LastWriteTimeUtc : i.Length != j.Length || HashFile(f) != HashFile(b); }
+  // The date of each file as we left it: only a file whose date moved has to be read again (the whole theater is 10 GB).
+  string TimesFile { get { return Path.Combine(Root, "dates.txt"); } } Dictionary<string, string> times;
+  Dictionary<string, string> Times() { lock (Todo) { if (times == null) { times = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); if (File.Exists(TimesFile)) foreach (var l in File.ReadAllLines(TimesFile)) { var x = l.Split('\t'); if (x.Length == 2) times[x[0]] = x[1]; } } return times; } }
+  void Stamp() { var t = Times(); foreach (var e in Todo) t[e.Path] = new FileInfo(P(e.Path)).LastWriteTimeUtc.Ticks.ToString(); foreach (var g in Gone) t.Remove(g); File.WriteAllLines(TimesFile, t.Select(x => x.Key + "\t" + x.Value)); }
+  string Keep { get { return Path.Combine(Data, "Nevadum saved games"); } } public int Kept;
+  string KeepPath(string r) { string t = Path.Combine(Keep, (r.StartsWith("Add-On Nevadum/") ? r.Substring(15) : r).Replace('/', '\\')), u = t; for (int i = 2; File.Exists(u); i++) u = t + "." + i; Dir(u); return u; }
+  void Save(string r) { Entry o; if (Old != null && Old.Files.TryGetValue(r, out o) && Changed(o)) { File.Copy(P(r), KeepPath(r)); Interlocked.Increment(ref Kept); } }
+  void Tidy(string r) { if (r.StartsWith("Add-On")) return; string d = Path.GetDirectoryName(P(r)); if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); }
   static void Dir(string f) { Directory.CreateDirectory(Path.GetDirectoryName(f)); }
   void Fetch(string url, string to) {
     Dir(to); string tmp = to + ".part";
@@ -80,7 +94,8 @@ public class Nevadum {
       Progress = "downloading " + (got >> 20) + " of " + (Download >> 20) + " MB"; });
     string fresh = Path.Combine(Work, "new"); if (Directory.Exists(fresh)) Directory.Delete(fresh, true); int done = 0;
     Parallel.ForEach(Todo, new ParallelOptions { MaxDegreeOfParallelism = 4 }, e => { Build(e, Path.Combine(fresh, e.Path.Replace('/', '\\'))); Progress = "preparing " + Interlocked.Increment(ref done) + " of " + Todo.Count + " files"; });
-    Swap(fresh); }
+    foreach (var r in Todo.Select(e => e.Path).Concat(Gone)) Save(r);
+    Swap(fresh); Stamp(); foreach (var g in Gone) Tidy(g); }
   byte[] Unzip(string[] x) { using (var f = File.OpenRead(BlobFile(x[0]))) using (var z = new GZipStream(f, CompressionMode.Decompress)) using (var m = new MemoryStream()) { z.CopyTo(m); m.Position = 0; if (Hash(m) != x[0]) { f.Close(); File.Delete(BlobFile(x[0])); throw new Exception("A downloaded piece is damaged. Start again: only that piece will be downloaded."); } return m.ToArray(); } }
   void Build(Entry e, string to) {
     Dir(to);
@@ -121,11 +136,13 @@ public class Nevadum {
   public bool Broken { get { return CanUndo && !File.Exists(Path.Combine(Prev, "complete")); } }
   public bool CanUndo { get { return File.Exists(Path.Combine(Prev, "journal.txt")); } } public bool WasInstalled { get { return File.Exists(Path.Combine(Prev, "installed.txt")); } }
   public void Undo() {
-    foreach (var l in File.ReadAllLines(Path.Combine(Prev, "journal.txt")).Reverse()) { var x = l.Split('\t'); string f = P(x[1]), b = Path.Combine(Prev, "files", x[1].Replace('/', '\\')); if (x[0] == "A") { if (File.Exists(f)) File.Delete(f); } else if (File.Exists(b)) { if (File.Exists(f)) File.Delete(f); File.Move(b, f); } }
+    foreach (var l in File.ReadAllLines(Path.Combine(Prev, "journal.txt")).Reverse()) { var x = l.Split('\t'); string f = P(x[1]), b = Path.Combine(Prev, "files", x[1].Replace('/', '\\')); if (x[0] == "A") { if (File.Exists(f)) File.Delete(f); } else if (File.Exists(b)) { if (File.Exists(f)) File.Delete(f); Dir(f); File.Move(b, f); } }
     string i = Path.Combine(Prev, "installed.txt"); if (File.Exists(i)) { if (File.Exists(Installed)) File.Delete(Installed); File.Move(i, Installed); } Directory.Delete(Prev, true); }
-  public int RemoveAll(string keep) {                                    // everything in our list goes; what the player added in Campaign is moved to safety
-    foreach (var e in Old.Files.Values) { string f = P(e.Path); if (File.Exists(f)) File.Delete(f); if (!e.Path.StartsWith("Add-On")) { string d = Path.GetDirectoryName(f); if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); } }
-    int n = 0; foreach (var x in new[] { Work, Prev }) if (Directory.Exists(x)) Directory.Delete(x, true); if (File.Exists(Installed)) File.Delete(Installed);
+  public int RemoveAll(string keep) {                                    // everything in our list goes; what the player added or changed is moved to safety
+    var mine = new System.Collections.Concurrent.ConcurrentBag<string>(); Parallel.ForEach(Old.Files.Values, new ParallelOptions { MaxDegreeOfParallelism = 4 }, e => { if (Changed(e)) mine.Add(e.Path); });
+    var safe = new HashSet<string>(mine, StringComparer.OrdinalIgnoreCase); int n = 0;
+    foreach (var e in Old.Files.Values) { string f = P(e.Path); if (File.Exists(f)) { if (!safe.Contains(e.Path)) File.Delete(f); else if (!e.Path.StartsWith("Add-On")) { File.Move(f, KeepPath(e.Path)); n++; } } Tidy(e.Path); }
+    foreach (var x in new[] { Work, Prev }) if (Directory.Exists(x)) Directory.Delete(x, true); if (File.Exists(Installed)) File.Delete(Installed); if (File.Exists(TimesFile)) File.Delete(TimesFile);
     foreach (var f in Directory.GetFiles(Root, "*", SearchOption.AllDirectories)) { string t = Path.Combine(keep, f.Substring(Root.Length + 1)); Dir(t); string u = t; for (int i = 2; File.Exists(u); i++) u = t + "." + i; File.Move(f, u); n++; }
     Directory.Delete(Root, true); return n; }
 }
@@ -162,7 +179,7 @@ try {
 
   if ($Remove) {
     if (-not $n.Old) { throw 'Nevadum is not installed here.' }
-    if (Ask "  Remove Nevadum $($n.Old.Version)? Your own saved games and missions are moved to 'Data\Nevadum saved games'.") { Set-Line $false; $k = $n.RemoveAll((Join-Path $data 'Nevadum saved games')); Say "  Removed. $k file(s) of yours kept. If BMS was set to Nevadum, choose Korea in its launcher." 'Green' }
+    if (Ask "  Remove Nevadum $($n.Old.Version)? Your saved games, your missions and the files you changed are moved to 'Data\Nevadum saved games'.") { Set-Line $false; $k = $n.RemoveAll((Join-Path $data 'Nevadum saved games')); Say "  Removed. $k file(s) of yours kept. If BMS was set to Nevadum, choose Korea in its launcher." 'Green' }
   }
   elseif ($Rollback) {
     if (-not $n.CanUndo -or -not $n.WasInstalled) { throw 'There is no earlier version to go back to.' }
@@ -181,7 +198,7 @@ try {
       $from = if ($n.Old) { "$($n.Old.Version) -> " } else { '' }
       Say ("  Version {0}{1}: {2} file(s) to write, {3:N2} GB to download, {4:N1} GB of disk during the work ({5:N0} GB free)." -f $from, $n.New.Version, $n.Todo.Count, ($n.Download / 1e9), ($n.Space() / 1e9), ($free / 1e9)) 'White'
       if ($n.Space() + 1GB -gt $free) { throw 'Not enough free disk space.' }
-      if (-not $Check -and (Ask '  Go?')) { Wait-Apply $n; Set-Line $true; Say "  Nevadum $($n.New.Version) is installed. In the BMS launcher, choose the theater Nevadum." 'Green' }
+      if (-not $Check -and (Ask '  Go?')) { Wait-Apply $n; Set-Line $true; if ($n.Kept) { Say "  $($n.Kept) file(s) you had changed are kept in 'Data\Nevadum saved games'." 'Yellow' }; Say "  Nevadum $($n.New.Version) is installed. In the BMS launcher, choose the theater Nevadum." 'Green' }
     }
   }
   $code = 0
