@@ -2,6 +2,8 @@
 
 Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it is unfinished, and we say where.
 
+> **Known problem in 0.1.1 and 0.1.0: please do not land at Luxeuil yet.** Our buildings there share one huge invisible collision box, and it covers the runway: a normal landing can destroy your aircraft. We have not checked takeoff from there, so start in the air. Very low flight over our towns may end the same way. The fix is being tested for 0.1.2. Sorry for the bent F-16s!
+
 ## Install
 
 1. You need Falcon BMS **4.38.2**, on an NTFS disk, with Korea installed. The optional 16K photos of Korea are not needed.
