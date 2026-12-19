@@ -2,7 +2,7 @@
 
 Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it is unfinished, and we say where.
 
-> **Known problem in 0.1.1 and 0.1.0: please do not land at Luxeuil yet.** Our buildings there share one huge invisible collision box, and it covers the runway: a normal landing can destroy your aircraft. We have not checked takeoff from there, so start in the air. Very low flight over our towns may end the same way. The fix is being tested for 0.1.2. Sorry for the bent F-16s!
+> **0.1.2 fixes the Luxeuil runway.** In 0.1.0 and 0.1.1 an invisible collision box covered it, and a normal landing could destroy your aircraft. Please update.
 
 ## Install
 
@@ -26,6 +26,7 @@ Double-click `Nevadum.cmd` again whenever you like: it looks for a new version, 
 - Relief of the whole 1024 x 1024 km square, at 31 m.
 - Satellite photos over the Jura, Switzerland and the Alps.
 - Luxeuil air base (LFSX), moved from a Korean base of the same shape.
+- A 30 m Montbéliarde cow on a wheel of cheese, south of the Luxeuil runway. She is cleared to stay.
 - Besançon and its Citadel, Nyon, Yvoire, the castles of Joux, Gruyères and Chillon, the Geneva fountain, and a statue of Guru Rinpoche on Lake Geneva.
 
 ## What is missing
@@ -43,6 +44,8 @@ Double-click `Nevadum.cmd` again whenever you like: it looks for a new version, 
 - **French buildings and photos**: IGN, BD TOPO and BD ORTHO, Licence Ouverte Etalab 2.0.
 - **Nyon and Chillon**: swissBUILDINGS3D, swissALTI3D, © swisstopo.
 - **Scans**, simplified and placed on our relief: *Guru Rinpoche* by [episch3096](https://sketchfab.com/3d-models/none-d329a9419c9047679762b032d00e0ec3), *Fort de Joux* by [pierre391](https://sketchfab.com/3d-models/none-e717f0b5179844be8ff5f1e418598b45), *Gruyères* by [VirtualPhoto3D](https://sketchfab.com/3d-models/none-a2ccd6f349a548e19ad18c8bbc25ddc7), all CC BY 4.0.
+- **The giant cow** at Luxeuil: [Plastic cow - statue](https://sketchfab.com/3d-models/plastic-cow-statue-3f89ba2899194ed2beb521e637e9a0a1) by 3dhdscan, CC BY 4.0, cut from its base and repainted as a Montbéliarde.
+- **A scanned Mirage 2000**, included for the Luxeuil base but not parked yet: [M2000](https://sketchfab.com/3d-models/m2000-92e8859585ac46a29ed397d4a680828c) by KALLISTO.net, CC BY 4.0, simplified, canopy rebuilt, repainted.
 - **Falcon BMS** by Benchmark Sims. Nevadum is a fan project, not endorsed by them or by any of the above. Free, and for non-commercial use only, like BMS itself.
 
 Made by Didier, with Claude doing much of the digging and the scripts. ✌️
