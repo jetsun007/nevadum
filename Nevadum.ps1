@@ -120,13 +120,16 @@ public class Nevadum {
     while (n < size) { int f = s[i++]; for (int b = 0; b < 8 && n < size; b++) { if ((f >> b & 1) == 1) { o[n++] = w[r] = s[i++]; r = (r + 1) & 4095; } else { int x = s[i++], y = s[i++], q = (x & 15) << 8 | y; for (int k = 0; k < (x >> 4) + 2 && n < size; k++) { byte c = w[(q + k) & 4095]; o[n++] = w[r] = c; r = (r + 1) & 4095; } } } }
     return o; }
   static byte[] Pack(byte[] v, int head) { var m = new MemoryStream(); for (int i = head; i < v.Length; i += 8) { int n = Math.Min(8, v.Length - i); m.WriteByte((byte)((1 << n) - 1)); m.Write(v, i, n); } return m.ToArray(); }
+  // The BMS launcher lists every .tdf it finds under Add-On: in the previous version that file waits under another name.
+  string Kept_(string r) { string b = Path.Combine(Prev, "files", r.Replace('/', '\\')); return b.EndsWith(".tdf", StringComparison.OrdinalIgnoreCase) ? b + ".old" : b; }
+  public void Hide() { if (Directory.Exists(Prev)) foreach (var f in Directory.GetFiles(Prev, "*.tdf", SearchOption.AllDirectories)) if (f.EndsWith(".tdf", StringComparison.OrdinalIgnoreCase)) { if (File.Exists(f + ".old")) File.Delete(f); else File.Move(f, f + ".old"); } }
   // The change itself: quick moves on the same disk, written down one by one, so that they can be undone.
   void Swap(string fresh) {
     if (Directory.Exists(Prev)) Directory.Delete(Prev, true); Directory.CreateDirectory(Prev); string log = Path.Combine(Prev, "journal.txt");
     try {
       using (var j = new StreamWriter(log)) { j.AutoFlush = true;
-        foreach (var e in Todo) { string f = P(e.Path); bool had = File.Exists(f); if (had) { j.WriteLine("R\t" + e.Path); string b = Path.Combine(Prev, "files", e.Path.Replace('/', '\\')); Dir(b); File.Move(f, b); } else { j.WriteLine("A\t" + e.Path); Dir(f); } File.Move(Path.Combine(fresh, e.Path.Replace('/', '\\')), f); }
-        foreach (var g in Gone) { j.WriteLine("R\t" + g); string b = Path.Combine(Prev, "files", g.Replace('/', '\\')); Dir(b); File.Move(P(g), b); } }
+        foreach (var e in Todo) { string f = P(e.Path); bool had = File.Exists(f); if (had) { j.WriteLine("R\t" + e.Path); string b = Kept_(e.Path); Dir(b); File.Move(f, b); } else { j.WriteLine("A\t" + e.Path); Dir(f); } File.Move(Path.Combine(fresh, e.Path.Replace('/', '\\')), f); }
+        foreach (var g in Gone) { j.WriteLine("R\t" + g); string b = Kept_(g); Dir(b); File.Move(P(g), b); } }
       if (File.Exists(Installed)) File.Move(Installed, Path.Combine(Prev, "installed.txt"));
       // a 3D model that was already there is not ours: it stays out of our list, so that removing the theater never deletes it
       var ours = new HashSet<string>(Todo.Select(e => e.Path), StringComparer.OrdinalIgnoreCase); if (Old != null) ours.UnionWith(Old.Files.Keys);
@@ -136,7 +139,7 @@ public class Nevadum {
   public bool Broken { get { return CanUndo && !File.Exists(Path.Combine(Prev, "complete")); } }
   public bool CanUndo { get { return File.Exists(Path.Combine(Prev, "journal.txt")); } } public bool WasInstalled { get { return File.Exists(Path.Combine(Prev, "installed.txt")); } }
   public void Undo() {
-    foreach (var l in File.ReadAllLines(Path.Combine(Prev, "journal.txt")).Reverse()) { var x = l.Split('\t'); string f = P(x[1]), b = Path.Combine(Prev, "files", x[1].Replace('/', '\\')); if (x[0] == "A") { if (File.Exists(f)) File.Delete(f); } else if (File.Exists(b)) { if (File.Exists(f)) File.Delete(f); Dir(f); File.Move(b, f); } }
+    Hide(); foreach (var l in File.ReadAllLines(Path.Combine(Prev, "journal.txt")).Reverse()) { var x = l.Split('\t'); string f = P(x[1]), b = Kept_(x[1]); if (x[0] == "A") { if (File.Exists(f)) File.Delete(f); } else if (File.Exists(b)) { if (File.Exists(f)) File.Delete(f); Dir(f); File.Move(b, f); } }
     string i = Path.Combine(Prev, "installed.txt"); if (File.Exists(i)) { if (File.Exists(Installed)) File.Delete(Installed); File.Move(i, Installed); } Directory.Delete(Prev, true); }
   public int RemoveAll(string keep) {                                    // everything in our list goes; what the player added or changed is moved to safety
     var mine = new System.Collections.Concurrent.ConcurrentBag<string>(); Parallel.ForEach(Old.Files.Values, new ParallelOptions { MaxDegreeOfParallelism = 4 }, e => { if (Changed(e)) mine.Add(e.Path); });
@@ -151,9 +154,9 @@ public class Nevadum {
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
 function Ask($q) { if ($Yes) { return $true }; return (Read-Host "$q [Y/n]") -notmatch '^\s*n' }
 function Set-Line([bool]$On) {
-  # Theater.lst is the list BMS reads at start: one line is ours, the others are not touched. The first version is kept next to it.
+  # Theater.lst is the list BMS reads at start: one line is ours, the others are not touched. Lines in our own _previous folder, added by the launcher, go away. The first version is kept next to it.
   $l = Join-Path $data 'TerrData\TheaterDefinition\Theater.lst'; $mine = 'Add-On Nevadum\Terrdata\theaterdefinition\Nevadum.tdf'; $e = [Text.Encoding]::GetEncoding(28591)
-  $t = $e.GetString([IO.File]::ReadAllBytes($l)); $rows = @($t -split "\r?\n" | Where-Object { $_.Trim() -ne $mine }); while ($rows.Count -and $rows[-1].Trim() -eq '') { $rows = @($rows | Select-Object -First ($rows.Count - 1)) }
+  $t = $e.GetString([IO.File]::ReadAllBytes($l)); $rows = @($t -split "\r?\n" | Where-Object { $_.Trim() -ne $mine -and $_ -notmatch '^\s*Add-On Nevadum\\_' }); while ($rows.Count -and $rows[-1].Trim() -eq '') { $rows = @($rows | Select-Object -First ($rows.Count - 1)) }
   if ($On) { if (-not (Test-Path "$l.before-nevadum")) { Copy-Item $l "$l.before-nevadum" }; $rows += $mine }
   [IO.File]::WriteAllBytes("$l.new", $e.GetBytes(($rows -join "`r`n") + "`r`n")); Move-Item "$l.new" $l -Force
 }
@@ -183,7 +186,7 @@ try {
   }
   elseif ($Rollback) {
     if (-not $n.CanUndo -or -not $n.WasInstalled) { throw 'There is no earlier version to go back to.' }
-    if (Ask "  Undo the last update (now $($n.Old.Version))?") { $n.Undo(); Say "  Done: back to the version before." 'Green' }
+    if (Ask "  Undo the last update (now $($n.Old.Version))?") { $n.Undo(); Set-Line $true; Say "  Done: back to the version before." 'Green' }
   }
   else {
     Say '  Looking for changes (the first time, this reads a few big files)...'
@@ -192,7 +195,7 @@ try {
       Say "`n  This copy of BMS is not the one Nevadum was made for (4.38.2), so nothing was changed:" 'Yellow'; $n.Problems | Select-Object -First 12 | ForEach-Object { Say "    $_" }
       throw "$($n.Problems.Count) file(s) differ. Run the BMS updater, then try again; if it still fails, send us these lines."
     }
-    if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { Set-Line $true }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
+    if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { $n.Hide(); Set-Line $true }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
     else {
       $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($data))).AvailableFreeSpace
       $from = if ($n.Old) { "$($n.Old.Version) -> " } else { '' }

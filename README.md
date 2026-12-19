@@ -12,6 +12,8 @@ Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it 
 
 Double-click `Nevadum.cmd` again whenever you like: it looks for a new version, downloads only what changed, and asks before doing anything.
 
+If Nevadum appears twice in the BMS launcher after an update, download `Nevadum.ps1` again and run it once. Your installation stays as it is.
+
 | In PowerShell | |
 |---|---|
 | `.\Nevadum.ps1 -Check` | only look |
