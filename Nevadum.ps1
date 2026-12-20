@@ -174,7 +174,7 @@ try {
   if (-not $BmsDir) { throw 'Falcon BMS 4.38 was not found. Start again with:  .\Nevadum.ps1 -BmsDir "D:\your folder\Falcon BMS 4.38"' }
   $data = Join-Path $BmsDir 'Data'; if (-not (Test-Path (Join-Path $data 'TerrData\Korea\NewTerrain'))) { throw "No Korean theater in $data : is this really Falcon BMS 4.38?" }
   Say "  BMS: $BmsDir"
-  if (Get-Process 'Falcon BMS' -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path.StartsWith($BmsDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) }) { throw 'Falcon BMS is running. Close it first, then start again.' }
+  if (Get-Process 'Falcon BMS' -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path.StartsWith($BmsDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) }) { throw 'Falcon BMS is still running. Close it, then start again. After you close it, BMS can take up to three minutes to disappear: that is normal.' }
   if (-not ('Nevadum' -as [type])) { Add-Type -TypeDefinition $code -Language CSharp }
   $n = New-Object Nevadum($data, $Source)
 
