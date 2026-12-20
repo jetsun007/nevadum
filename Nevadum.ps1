@@ -40,6 +40,12 @@ public class Manifest {
 public class Nevadum {
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateHardLink(string neuf, string old, IntPtr zero);
   public string Data, Source; public Manifest Old, New; public List<Entry> Todo = new List<Entry>(); public List<string> Gone = new List<string>(); public List<string> Problems = new List<string>(); public long Download; public int Weather;
+  // Strings.txt holds the names the campaign shows, one numbered line each. If the player has changed the Korean one, theirs is kept and only our numbered lines go in (Obi1, December 20, 2026).
+  const string Texts = "Add-On Nevadum/Campaign/Strings.txt", Names = "Add-On Nevadum/Campaign/Strings-Nevadum.txt"; public bool OwnTexts;
+  static byte[] MergeTexts(byte[] theirs, byte[] ours) {
+    var e = Encoding.GetEncoding(28591); Func<string, string> key = l => l.IndexOf('\t') > 0 ? l.Substring(0, l.IndexOf('\t')).Trim() : ""; var d = new Dictionary<string, string>();
+    foreach (var l in e.GetString(ours).Replace("\r", "").Split('\n')) if (key(l) != "") d[key(l)] = l;
+    string t = e.GetString(theirs), end = t.Contains("\r\n") ? "\r\n" : "\n"; return e.GetBytes(string.Join(end, t.Replace("\r\n", "\n").Split('\n').Select(l => key(l) != "" && d.ContainsKey(key(l)) ? d[key(l)] : l))); }
   string Root { get { return Path.Combine(Data, "Add-On Nevadum"); } } string Work { get { return Path.Combine(Data, "Add-On Nevadum", "_update"); } } string Prev { get { return Path.Combine(Data, "Add-On Nevadum", "_previous"); } }
   public string Installed { get { return Path.Combine(Root, "installed.txt"); } } string P(string r) { return Path.Combine(Data, r.Replace('/', '\\')); } string BlobFile(string h) { return Path.Combine(Work, "blobs", h + ".gz"); }
   bool Web { get { return Source.StartsWith("https://") || Source.StartsWith("http://"); } }
@@ -48,8 +54,8 @@ public class Nevadum {
   static string HashFile(string f) { using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20)) return Hash(s); }
   // Did the player change this file of ours? BMS itself rebuilds the two kinds left out here.
   bool Changed(Entry e) {
-    string f = P(e.Path); if (!File.Exists(f) || e.Path.Contains("/HeightMaps/") || e.Path.EndsWith("/WavesDirectionMapXY.raw")) return false; var i = new FileInfo(f);
-    if (e.Action != "L" && i.Length != e.Size) return true; string k; if (e.Action != "L" && Times().TryGetValue(e.Path, out k) && k == i.LastWriteTimeUtc.Ticks.ToString()) return false; if (e.Action != "L" && e.Action != "C") return HashFile(f) != e.Sha;
+    string f = P(e.Path); if (!File.Exists(f) || e.Path.Contains("/HeightMaps/") || e.Path.EndsWith("/WavesDirectionMapXY.raw")) return false; var i = new FileInfo(f); string k;
+    if (e.Action != "L" && Times().TryGetValue(e.Path, out k) && k == i.LastWriteTimeUtc.Ticks.ToString()) return false; if (e.Action != "L" && i.Length != e.Size) return true; if (e.Action != "L" && e.Action != "C") return HashFile(f) != e.Sha;
     string b = P(e.Base); if (!File.Exists(b)) return true; var j = new FileInfo(b);
     return e.Action == "L" ? i.Length != j.Length || i.LastWriteTimeUtc != j.LastWriteTimeUtc : i.Length != j.Length || HashFile(f) != HashFile(b); }
   // The date of each file as we left it: only a file whose date moved has to be read again (the whole theater is 10 GB).
@@ -69,6 +75,12 @@ public class Nevadum {
         if (File.Exists(to)) File.Delete(to); File.Move(tmp, to); return;
       } catch (Exception) { if (n == 4) throw; Thread.Sleep(2000 * n); } } }
   long got;
+  // A big file comes in pieces of 256 MB: those the player already has, unchanged, are read from the installed file instead of being downloaded again.
+  const long Piece = 256L << 20; class Spot { public string File; public long At; public int Size; } System.Collections.Concurrent.ConcurrentDictionary<string, Spot> here = new System.Collections.Concurrent.ConcurrentDictionary<string, Spot>();
+  static byte[] ReadSpot(Spot s) { var b = new byte[s.Size]; using (var f = new FileStream(s.File, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20)) { f.Position = s.At; int n = 0, k; while (n < b.Length && (k = f.Read(b, n, b.Length - n)) > 0) n += k; } return b; }
+  void Reuse(Entry e, string f) {
+    if (e.Blobs.Count < 2 || !File.Exists(f) || new FileInfo(f).Length != e.Size) return;
+    Parallel.For(0, e.Blobs.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = new Spot { File = f, At = i * Piece, Size = (int)Math.Min(Piece, e.Size - i * Piece) }; if (s.Size > 0 && Hash(new MemoryStream(ReadSpot(s))) == e.Blobs[i][0]) here[e.Blobs[i][0]] = s; }); }
   public void Look() {                                                  // what changed, and is this copy of BMS the one we know?
     Directory.CreateDirectory(Work); string m = Path.Combine(Work, "manifest.txt");
     if (Web) Fetch(Source + "/latest/download/manifest.txt", m); else File.Copy(Path.Combine(Source, "manifest.txt"), m, true);
@@ -80,14 +92,16 @@ public class Nevadum {
         if (!e.Path.StartsWith("Add-On")) { if (HashFile(f) == e.Sha) continue; Problems.Add("3D model already used by something else: " + e.Path); continue; } }
       if (e.Base != "") { string b = P(e.Base);
         if (!File.Exists(b)) { if (e.Action == "L" && e.Base.Contains("/Photoreal/16K/")) continue; /* the Korean 16K photos are an option of the BMS installer */ if (e.Action == "C" && e.Base.StartsWith("Campaign/") && (e.Base.EndsWith(".fmap", StringComparison.OrdinalIgnoreCase) || e.Base.StartsWith("Campaign/WeatherMapsUpdates/"))) { Weather++; continue; } /* players remake or delete their weather maps */ Problems.Add("missing in your BMS: " + e.Base); continue; }
-        if (e.BaseSha != "-") { string h; if (!seen.TryGetValue(e.Base, out h)) { h = HashFile(b); seen[e.Base] = h; } if (h != e.BaseSha) { Problems.Add("different in your BMS: " + e.Base); continue; } } }
-      Todo.Add(e); foreach (var x in e.Blobs) need[x[0]] = long.Parse(x[1]); }
+        if (e.BaseSha != "-") { string h; if (!seen.TryGetValue(e.Base, out h)) { h = HashFile(b); seen[e.Base] = h; }
+          if (h != e.BaseSha && e.Path == Texts && New.Files.ContainsKey(Names)) { OwnTexts = true; if (o != null && o.Line == e.Line && File.Exists(f)) continue; e.Blobs = New.Files[Names].Blobs; }
+          else if (h != e.BaseSha) { Problems.Add("different in your BMS: " + e.Base); continue; } } }
+      Todo.Add(e); Reuse(e, f); foreach (var x in e.Blobs) need[x[0]] = long.Parse(x[1]); }
     if (Old != null) Gone = Old.Files.Keys.Where(k => !New.Files.ContainsKey(k) && File.Exists(P(k))).ToList();
-    Download = need.Where(x => !File.Exists(BlobFile(x.Key))).Sum(x => x.Value); }
+    Download = need.Where(x => !here.ContainsKey(x.Key) && !File.Exists(BlobFile(x.Key))).Sum(x => x.Value); }
   public long Space() { return Download + Todo.Where(e => e.Action != "L").Sum(e => e.Size); }
   public string Progress = "";
   public void Apply() {
-    var pieces = Todo.SelectMany(e => e.Blobs).GroupBy(x => x[0]).Select(g => g.First()).ToList(); got = 0;
+    var pieces = Todo.SelectMany(e => e.Blobs).GroupBy(x => x[0]).Select(g => g.First()).Where(x => !here.ContainsKey(x[0])).ToList(); got = 0;
     Parallel.ForEach(pieces, new ParallelOptions { MaxDegreeOfParallelism = 4 }, x => {
       string f = BlobFile(x[0]); if (File.Exists(f) && new FileInfo(f).Length == long.Parse(x[1])) return; Dir(f);
       if (Web) Fetch(Source + "/download/v" + x[2] + "/" + x[0] + ".gz", f); else { File.Copy(Path.Combine(Source, "blobs", x[0] + ".gz"), f, true); Interlocked.Add(ref got, long.Parse(x[1])); }
@@ -101,7 +115,8 @@ public class Nevadum {
     Dir(to);
     if (e.Action == "L") { if (!CreateHardLink(to, P(e.Base), IntPtr.Zero)) throw new Exception("Cannot link " + e.Base + " (error " + Marshal.GetLastWin32Error() + "). BMS has to be on an NTFS disk."); return; }
     if (e.Action == "C") { File.Copy(P(e.Base), to); File.SetAttributes(to, FileAttributes.Normal); return; }
-    if (e.Action == "B") { using (var o = File.Create(to)) foreach (var x in e.Blobs) { var b = Unzip(x); o.Write(b, 0, b.Length); } }
+    if (e.Action == "B") { using (var o = File.Create(to)) foreach (var x in e.Blobs) { Spot s; var b = here.TryGetValue(x[0], out s) ? ReadSpot(s) : Unzip(x); o.Write(b, 0, b.Length); } }
+    else if (OwnTexts && e.Path == Texts) { File.WriteAllBytes(to, MergeTexts(File.ReadAllBytes(P(e.Base)), Unzip(e.Blobs[0]))); return; }
     else { byte[] a = File.ReadAllBytes(P(e.Base)), d = Unzip(e.Blobs[0]); if (e.Action == "Z") a = Campaign(a, true); var r = Patch(a, d, (int)e.Size); if (e.Action == "Z") r = Campaign(r, false); File.WriteAllBytes(to, r); }
     if (new FileInfo(to).Length != e.Size || HashFile(to) != e.Sha) throw new Exception("Wrong result for " + e.Path + ". Nothing was installed."); }
   static byte[] Patch(byte[] a, byte[] d, int size) {
@@ -195,6 +210,7 @@ try {
       Say "`n  This copy of BMS is not the one Nevadum was made for (4.38.2), so nothing was changed:" 'Yellow'; $n.Problems | Select-Object -First 12 | ForEach-Object { Say "    $_" }
       throw "$($n.Problems.Count) file(s) differ. Run the BMS updater, then try again; if it still fails, send us these lines."
     }
+    if ($n.OwnTexts) { Say '  You have changed Campaign\Strings.txt: your version is kept, and Nevadum only adds its own names to a copy of it.' }
     if ($n.Weather) { Say "  $($n.Weather) weather map file(s) are not in your BMS: Nevadum does without them." }
     if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { $n.Hide(); Set-Line $true }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
     else {
