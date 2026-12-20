@@ -39,7 +39,7 @@ public class Manifest {
 }
 public class Nevadum {
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateHardLink(string neuf, string old, IntPtr zero);
-  public string Data, Source; public Manifest Old, New; public List<Entry> Todo = new List<Entry>(); public List<string> Gone = new List<string>(); public List<string> Problems = new List<string>(); public long Download;
+  public string Data, Source; public Manifest Old, New; public List<Entry> Todo = new List<Entry>(); public List<string> Gone = new List<string>(); public List<string> Problems = new List<string>(); public long Download; public int Weather;
   string Root { get { return Path.Combine(Data, "Add-On Nevadum"); } } string Work { get { return Path.Combine(Data, "Add-On Nevadum", "_update"); } } string Prev { get { return Path.Combine(Data, "Add-On Nevadum", "_previous"); } }
   public string Installed { get { return Path.Combine(Root, "installed.txt"); } } string P(string r) { return Path.Combine(Data, r.Replace('/', '\\')); } string BlobFile(string h) { return Path.Combine(Work, "blobs", h + ".gz"); }
   bool Web { get { return Source.StartsWith("https://") || Source.StartsWith("http://"); } }
@@ -79,7 +79,7 @@ public class Nevadum {
       if (o == null && File.Exists(f)) {                                 // already there, not from us
         if (!e.Path.StartsWith("Add-On")) { if (HashFile(f) == e.Sha) continue; Problems.Add("3D model already used by something else: " + e.Path); continue; } }
       if (e.Base != "") { string b = P(e.Base);
-        if (!File.Exists(b)) { if (e.Action == "L" && e.Base.Contains("/Photoreal/16K/")) continue; /* the Korean 16K photos are an option of the BMS installer */ Problems.Add("missing in your BMS: " + e.Base); continue; }
+        if (!File.Exists(b)) { if (e.Action == "L" && e.Base.Contains("/Photoreal/16K/")) continue; /* the Korean 16K photos are an option of the BMS installer */ if (e.Action == "C" && e.Base.StartsWith("Campaign/") && (e.Base.EndsWith(".fmap", StringComparison.OrdinalIgnoreCase) || e.Base.StartsWith("Campaign/WeatherMapsUpdates/"))) { Weather++; continue; } /* players remake or delete their weather maps */ Problems.Add("missing in your BMS: " + e.Base); continue; }
         if (e.BaseSha != "-") { string h; if (!seen.TryGetValue(e.Base, out h)) { h = HashFile(b); seen[e.Base] = h; } if (h != e.BaseSha) { Problems.Add("different in your BMS: " + e.Base); continue; } } }
       Todo.Add(e); foreach (var x in e.Blobs) need[x[0]] = long.Parse(x[1]); }
     if (Old != null) Gone = Old.Files.Keys.Where(k => !New.Files.ContainsKey(k) && File.Exists(P(k))).ToList();
@@ -195,6 +195,7 @@ try {
       Say "`n  This copy of BMS is not the one Nevadum was made for (4.38.2), so nothing was changed:" 'Yellow'; $n.Problems | Select-Object -First 12 | ForEach-Object { Say "    $_" }
       throw "$($n.Problems.Count) file(s) differ. Run the BMS updater, then try again; if it still fails, send us these lines."
     }
+    if ($n.Weather) { Say "  $($n.Weather) weather map file(s) are not in your BMS: Nevadum does without them." }
     if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { $n.Hide(); Set-Line $true }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
     else {
       $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($data))).AvailableFreeSpace

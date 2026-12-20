@@ -2,7 +2,7 @@
 
 Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it is unfinished, and we say where.
 
-> **New in 0.1.4**: sharp ground around Nyon and the Eiger, a finer Eiger, and a rebuilt Luxeuil. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
+> **New in 0.1.5**: sharp Alps and Swiss plateau, the lights of our real towns at night, airfields on flat ground, and a first campaign of our own. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
 
 ## Install
 
@@ -36,19 +36,22 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 ## What is there
 
 - Relief of the whole 1024 x 1024 km square, at 31 m. The Eiger, Mönch and Jungfrau are drawn from finer Swiss data: a first try, thanks to acro's advice.
-- Satellite photos over the Jura, Switzerland and the Alps, and sharp aerial photos around Besançon, Nyon and the Eiger.
+- Satellite photos over the Jura, Switzerland, the Alps and northern Italy, and sharp aerial photos, at about 4 m, from Besançon to Zurich and from Mont Blanc to the Eiger.
+- The lights of the real towns at night, and nearly 6,000 real place names.
+- A campaign, Comté against Gruyère: an early version, testers welcome. Campaign, then `COMTE VS GRUYERE`, and pick the squadron at Luxeuil.
 - Luxeuil air base (LFSX), moved from a Korean base of the same shape.
 - A 30 m Montbéliarde cow on a wheel of cheese, south of the Luxeuil runway. She is cleared to stay.
 - Five scanned Mirage 2000s in our own colors beside the runway, and a stone with the name of the base.
-- Besançon and its Citadel, Nyon, Yvoire, the castles of Joux, Gruyères and Chillon, the Geneva fountain, and a statue of Guru Rinpoche on Lake Geneva.
+- Besançon and its Citadel, Nyon, Gex and Yvoire with their real houses, the castles of Joux, Gruyères and Chillon, the Geneva fountain, and a statue of Guru Rinpoche on Lake Geneva.
 - Multiplayer: two PCs have joined the `luxeuil` mission together, on the ramp only. Nobody has flown it together yet. Everyone needs Nevadum selected, and the host sits in the cockpit first.
 
 ## What is missing
 
-- Every other airfield, and almost every place name, is still Korean, sometimes halfway up a mountain.
-- The campaigns are the Korean ones. They load; nobody has flown one through.
+- Every other airfield is still a Korean one, under a local name. 69 of the 87 have moved to flat ground; Menton is still on a slope, and a few mountain bases still have 100 to 150 ft of slope under them.
+- Most buildings are still Korean.
+- Nobody has flown a whole mission in our campaign yet. At Luxeuil, TAXI starts you on the grass, and the opening film is the Korean one. The other campaigns are still the Korean ones.
 - The BMS training and tactical missions are not in Nevadum: they were made for Korea, and they are still there, in the Korea theater. Ours are in the tactical engagements: `luxeuil`, `nyon`, `meiringen` and `a-leman`. `luxeuil` and `meiringen` start at an airfield south-west of Turin, not at the base they are named after: you fly there. We have no mission that starts at Luxeuil yet.
-- City lights at night are Korean. Most of the ground is photographed at about 13 m: lovely from high up, soft down low. The squares around Besançon, Nyon and the Eiger are sharper, at about 4 m.
+- Away from the sharp squares, in Alsace, Ticino and Italy for example, the ground is photographed at about 13 m: lovely from high up, soft down low.
 
 ## Credits
 
@@ -56,8 +59,9 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 - **Ground photos**: Sentinel-2 cloudless 2016, https://s2maps.eu, by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), CC BY 4.0. Colors adjusted.
 - **Ground types**: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium, CC BY 4.0; Buchhorn et al., Copernicus Global Land Service: Land Cover 100m, 2019, CC BY 4.0.
 - **Planning map**: drawn from the relief and photos above, with borders and towns from Natural Earth (public domain).
+- **Place names**: GeoNames, https://www.geonames.org, CC BY 4.0.
 - **French buildings and photos**: IGN, BD TOPO and BD ORTHO, Licence Ouverte Etalab 2.0.
-- **Swiss aerial photos, Nyon, Chillon and the Eiger**: SWISSIMAGE, swissBUILDINGS3D, swissALTI3D, © swisstopo.
+- **Swiss aerial photos and borders, Nyon, Chillon and the Eiger**: SWISSIMAGE, swissBOUNDARIES3D, swissBUILDINGS3D, swissALTI3D, © swisstopo.
 - **Luxeuil air base**: layout © OpenStreetMap contributors, ODbL; colours from photos by A. Bourgeois P., Wikimedia Commons, CC BY 4.0.
 - **Scans**, simplified and placed on our relief: *Guru Rinpoche* by [episch3096](https://sketchfab.com/3d-models/none-d329a9419c9047679762b032d00e0ec3), *Fort de Joux* by [pierre391](https://sketchfab.com/3d-models/none-e717f0b5179844be8ff5f1e418598b45), *Gruyères* by [VirtualPhoto3D](https://sketchfab.com/3d-models/none-a2ccd6f349a548e19ad18c8bbc25ddc7), all CC BY 4.0.
 - **The giant cow** at Luxeuil: [Plastic cow - statue](https://sketchfab.com/3d-models/plastic-cow-statue-3f89ba2899194ed2beb521e637e9a0a1) by 3dhdscan, CC BY 4.0, cut from its base and repainted as a Montbéliarde.
