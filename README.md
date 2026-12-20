@@ -6,7 +6,7 @@ Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it 
 
 ## Install
 
-1. You need Falcon BMS **4.38.2**, on an NTFS disk, with Korea installed. The optional 16K photos of Korea are not needed.
+1. You need Falcon BMS **4.38.2**, on an NTFS disk, with Korea installed. The optional 16K photos of Korea are not needed. 16 GB of memory is the bare minimum: on our 16 GB laptop, loading the theater used almost all of it.
 2. Download `Nevadum.cmd` and `Nevadum.ps1` into the same folder, then double-click `Nevadum.cmd`.
 3. In the BMS launcher, choose the theater **Nevadum**.
 
@@ -42,7 +42,7 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 - Luxeuil air base (LFSX), moved from a Korean base of the same shape.
 - A 30 m Montbéliarde cow on a wheel of cheese, south of the Luxeuil runway. She is cleared to stay.
 - Five scanned Mirage 2000s in our own colors beside the runway, and a stone with the name of the base.
-- Besançon and its Citadel, Nyon, Gex and Yvoire with their real houses, the castles of Joux, Gruyères and Chillon, the Geneva fountain, and a statue of Guru Rinpoche on Lake Geneva.
+- Besançon and its Citadel, Nyon, Gex and Yvoire with their real houses, the castles of Joux, Gruyères and Chillon, and the Geneva fountain.
 - Multiplayer: two PCs have joined the `luxeuil` mission together, on the ramp only. Nobody has flown it together yet. Everyone needs Nevadum selected, and the host sits in the cockpit first.
 
 ## What is missing
@@ -61,9 +61,9 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 - **Planning map**: drawn from the relief and photos above, with borders and towns from Natural Earth (public domain).
 - **Place names**: GeoNames, https://www.geonames.org, CC BY 4.0.
 - **French buildings and photos**: IGN, BD TOPO and BD ORTHO, Licence Ouverte Etalab 2.0.
-- **Swiss aerial photos and borders, Nyon, Chillon and the Eiger**: SWISSIMAGE, swissBOUNDARIES3D, swissBUILDINGS3D, swissALTI3D, © swisstopo.
+- **Swiss aerial photos, borders, relief and buildings**: SWISSIMAGE, swissBOUNDARIES3D, swissBUILDINGS3D, swissALTI3D, © swisstopo.
 - **Luxeuil air base**: layout © OpenStreetMap contributors, ODbL; colours from photos by A. Bourgeois P., Wikimedia Commons, CC BY 4.0.
-- **Scans**, simplified and placed on our relief: *Guru Rinpoche* by [episch3096](https://sketchfab.com/3d-models/none-d329a9419c9047679762b032d00e0ec3), *Fort de Joux* by [pierre391](https://sketchfab.com/3d-models/none-e717f0b5179844be8ff5f1e418598b45), *Gruyères* by [VirtualPhoto3D](https://sketchfab.com/3d-models/none-a2ccd6f349a548e19ad18c8bbc25ddc7), all CC BY 4.0.
+- **Scans**, simplified and placed on our relief: *Fort de Joux* by [pierre391](https://sketchfab.com/3d-models/none-e717f0b5179844be8ff5f1e418598b45), *Gruyères* by [VirtualPhoto3D](https://sketchfab.com/3d-models/none-a2ccd6f349a548e19ad18c8bbc25ddc7), all CC BY 4.0.
 - **The giant cow** at Luxeuil: [Plastic cow - statue](https://sketchfab.com/3d-models/plastic-cow-statue-3f89ba2899194ed2beb521e637e9a0a1) by 3dhdscan, CC BY 4.0, cut from its base and repainted as a Montbéliarde.
 - **The Mirage 2000s** at Luxeuil: [M2000](https://sketchfab.com/3d-models/m2000-92e8859585ac46a29ed397d4a680828c) by KALLISTO.net, CC BY 4.0, simplified, canopy rebuilt, repainted.
 - **Falcon BMS** by Benchmark Sims. Nevadum is a fan project, not endorsed by them or by any of the above. Free, and for non-commercial use only, like BMS itself.
