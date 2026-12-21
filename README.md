@@ -2,11 +2,11 @@
 
 Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it is unfinished, and we say where.
 
-> **New in 0.1.6**: thirty more towns and villages with their real houses, and Mirages in French colours at Luxeuil. If you installed an earlier version, download `Nevadum.ps1` again before you update: the new one downloads much less. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
+> **New in 0.2**: the campaign gives missions at Luxeuil again; you now start there on clean concrete; the Doubs is real water, except in central Besançon, with 201 bridges from the IGN map; Le Bélieu has all its houses and the first Comtois farms; and the installer now stops and tells you when something goes wrong. Download `Nevadum.ps1` again before you update (about 0.22 GB from 0.1.6). Known problem: "Comté vs Gruyère" is the campaign to fly. The four Korean campaigns that come with the theater probably have the same trouble: in each one, the squadron we checked had an empty mission list and "RELOCATING". We'll repair them in a later version. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
 
 ## Install
 
-1. You need Falcon BMS **4.38.2**, on an NTFS disk, with Korea installed. The optional 16K photos of Korea are not needed. 16 GB of memory is the bare minimum: on our 16 GB laptop, loading the theater used almost all of it.
+1. You need Falcon BMS **4.38.2**, on an NTFS disk, with Korea installed. The optional 16K photos of Korea are not needed. **16 GB of memory is the bare minimum: close everything else before you start BMS**, your browser first. On our 16 GB laptop, only 16 MB were left free for a moment while the theater loaded.
 2. Download `Nevadum.cmd` and `Nevadum.ps1` into the same folder, then double-click `Nevadum.cmd`.
 3. In the BMS launcher, choose the theater **Nevadum**.
 
@@ -43,13 +43,14 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 - A 30 m Montbéliarde cow on a wheel of cheese, south of the Luxeuil runway. She is cleared to stay. A Ukrainian flag flies next to her.
 - Five scanned Mirage 2000s in French blue-grey, a sixth on a pylon by the western taxiway, and a stone with the name of the base.
 - Thirty-four towns and villages with their real houses, among them Besançon and its Citadel, Pontarlier, Annecy, Chamonix, Geneva, Lausanne, Neuchâtel, Lucerne and Zermatt. Also the castles of Joux, Gruyères and Chillon, and the Geneva fountain.
+- The Doubs in real water, from its spring to the Saône, with its 201 bridges. One gap left: in central Besançon, the river is still an aerial photo, not water yet. Le Bélieu, in the Haut-Doubs, has all its houses, and 16 Comtois farms of our own.
 - Multiplayer: two PCs have joined the `luxeuil` mission together, on the ramp only. Nobody has flown it together yet. Everyone needs Nevadum selected, and the host sits in the cockpit first.
 
 ## What is missing
 
 - Every other airfield is still a Korean one, under a local name. 69 of the 87 have moved to flat ground; Menton is still on a slope, and a few mountain bases still have 100 to 150 ft of slope under them.
 - Most buildings are still Korean.
-- Nobody has flown a whole mission in our campaign yet. At Luxeuil, TAXI starts you on the grass, and the opening film is the Korean one. The other campaigns are still the Korean ones.
+- Nobody has flown a whole mission in our campaign yet. The opening film is the Korean one. The other campaigns are still the Korean ones.
 - The BMS training and tactical missions are not in Nevadum: they were made for Korea, and they are still there, in the Korea theater. Ours are in the tactical engagements: `luxeuil`, `nyon`, `meiringen` and `a-leman`. `luxeuil` and `meiringen` start at an airfield south-west of Turin, not at the base they are named after: you fly there. We have no mission that starts at Luxeuil yet.
 - Away from the sharp squares, in Alsace, Ticino and Italy for example, the ground is photographed at about 13 m: lovely from high up, soft down low.
 
@@ -63,9 +64,10 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 - **French buildings and photos**: IGN, BD TOPO and BD ORTHO, Licence Ouverte Etalab 2.0.
 - **Swiss aerial photos, borders, relief and buildings**: SWISSIMAGE, swissBOUNDARIES3D, swissBUILDINGS3D, swissALTI3D, © swisstopo.
 - **Luxeuil air base**: layout © OpenStreetMap contributors, ODbL; colours from photos by A. Bourgeois P., Wikimedia Commons, CC BY 4.0.
+- **Comtois farms**: our own drawn models and textures, inspired by photos by Arnaud 25, CC BY-SA 3.0, Wikimedia Commons. Farm locations: IGN BD TOPO, and © OpenStreetMap contributors, ODbL.
 - **Scans**, simplified and placed on our relief: *Fort de Joux* by [pierre391](https://sketchfab.com/3d-models/none-e717f0b5179844be8ff5f1e418598b45), *Gruyères* by [VirtualPhoto3D](https://sketchfab.com/3d-models/none-a2ccd6f349a548e19ad18c8bbc25ddc7), all CC BY 4.0.
 - **The giant cow** at Luxeuil: [Plastic cow - statue](https://sketchfab.com/3d-models/plastic-cow-statue-3f89ba2899194ed2beb521e637e9a0a1) by 3dhdscan, CC BY 4.0, cut from its base and repainted as a Montbéliarde.
 - **The Mirage 2000s** at Luxeuil: [M2000](https://sketchfab.com/3d-models/m2000-92e8859585ac46a29ed397d4a680828c) by KALLISTO.net, CC BY 4.0, simplified, canopy rebuilt, repainted; the one on the pylon has no landing gear.
 - **Falcon BMS** by Benchmark Sims. Nevadum is a fan project, not endorsed by them or by any of the above. Free, and for non-commercial use only, like BMS itself.
 
-Made by Didier, with Claude doing much of the digging and the scripts. ✌️
+Made by Didier, with Claude doing much of the digging and the scripts.

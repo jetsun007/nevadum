@@ -180,7 +180,9 @@ function Wait-Apply($n) {
   $ps = [PowerShell]::Create().AddScript({ param($x) $x.Apply() }).AddArgument($n); $h = $ps.BeginInvoke()
   while (-not $h.IsCompleted) { Write-Progress -Activity 'Nevadum' -Status $(if ($n.Progress) { $n.Progress } else { 'working' }); Start-Sleep -Milliseconds 400 }
   Write-Progress -Activity 'Nevadum' -Completed
-  try { $null = $ps.EndInvoke($h) } catch { $x = $_.Exception; while ($x.InnerException) { $x = $x.InnerException }; throw $x.Message } finally { $ps.Dispose() }
+  # An error inside the work is written to its error stream, not thrown: without this check a failed download said "installed" (Charles, 20 Dec. 2026).
+  try { $null = $ps.EndInvoke($h); if ($ps.HadErrors -and $ps.Streams.Error.Count) { $x = $ps.Streams.Error[0].Exception; while ($x.InnerException) { $x = $x.InnerException }; throw $x } }
+  catch { $x = $_.Exception; while ($x.InnerException) { $x = $x.InnerException }; throw $x.Message } finally { $ps.Dispose() }
 }
 
 try {
