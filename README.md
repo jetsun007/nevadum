@@ -2,7 +2,7 @@
 
 Fly over the Jura, Lake Geneva, the Swiss plateau and Mont Blanc. **Alpha**: it is unfinished, and we say where.
 
-> **New in 0.2**: the campaign gives missions at Luxeuil again; you now start there on clean concrete; the Doubs is real water, except in central Besançon, with 201 bridges from the IGN map; Le Bélieu has all its houses and the first Comtois farms; and the installer now stops and tells you when something goes wrong. Download `Nevadum.ps1` again before you update (about 0.22 GB from 0.1.6). Known problem: "Comté vs Gruyère" is the campaign to fly. The four Korean campaigns that come with the theater probably have the same trouble: in each one, the squadron we checked had an empty mission list and "RELOCATING". We'll repair them in a later version. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
+> **New in 0.2**: the campaign gives missions at Luxeuil again; you now start there on clean concrete; the Doubs is real water, except in central Besançon, with 201 bridges from the IGN map; a Haut-Doubs village has all its houses and the first Comtois farms; and the installer now stops and tells you when something goes wrong. Download `Nevadum.ps1` again before you update (about 0.22 GB from 0.1.6). Known problem: "Comté vs Gruyère" is the campaign to fly. The four Korean campaigns that come with the theater probably have the same trouble: in each one, the squadron we checked had an empty mission list and "RELOCATING". We'll repair them in a later version. If you are still on 0.1.0 or 0.1.1, update before you land at Luxeuil: an invisible box used to cover the runway.
 
 ## Install
 
@@ -43,7 +43,7 @@ It is in kilometres, and it changes every theater, not only Nevadum. **Nevadum n
 - A 30 m Montbéliarde cow on a wheel of cheese, south of the Luxeuil runway. She is cleared to stay. A Ukrainian flag flies next to her.
 - Five scanned Mirage 2000s in French blue-grey, a sixth on a pylon by the western taxiway, and a stone with the name of the base.
 - Thirty-four towns and villages with their real houses, among them Besançon and its Citadel, Pontarlier, Annecy, Chamonix, Geneva, Lausanne, Neuchâtel, Lucerne and Zermatt. Also the castles of Joux, Gruyères and Chillon, and the Geneva fountain.
-- The Doubs in real water, from its spring to the Saône, with its 201 bridges. One gap left: in central Besançon, the river is still an aerial photo, not water yet. Le Bélieu, in the Haut-Doubs, has all its houses, and 16 Comtois farms of our own.
+- The Doubs in real water, from its spring to the Saône, with its 201 bridges. One gap left: in central Besançon, the river is still an aerial photo, not water yet. A village of the Haut-Doubs has all its houses, and 16 Comtois farms of our own.
 - Multiplayer: two PCs have joined the `luxeuil` mission together, on the ramp only. Nobody has flown it together yet. Everyone needs Nevadum selected, and the host sits in the cockpit first.
 
 ## What is missing
