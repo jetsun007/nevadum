@@ -21,7 +21,7 @@ If Nevadum appears twice in the BMS launcher after an update, download `Nevadum.
 | `.\Nevadum.ps1 -Remove` | remove it; your saved games and any file you changed are kept, in `Data\Nevadum saved games` |
 | `.\Nevadum.ps1 -BmsDir "D:\Falcon BMS 4.38"` | if BMS is not found |
 
-**Your Korea is never changed.** Everything we add goes into one folder, `Data\Add-On Nevadum`, plus one line in `Theater.lst`. The script links or copies your own BMS files and applies our changes to the copies. The links are the big Korean picture files (`.dds` in `NewTerrain` and `Korea\Texture`), to save about 30 GB: edit one in place and Korea changes too, so replace the file instead. It downloads no original BMS file, runs nothing it downloads, and needs no administrator rights. It is plain text: read it first if you wish.
+**Your Korea stays as it was, with one exception.** Everything we add goes into one folder, `Data\Add-On Nevadum`, plus one line in `Theater.lst`. The exception: this version also changes how rain is drawn, in every theatre; the original file is saved and put back when you uninstall. The script links or copies your own BMS files and applies our changes to the copies. The links are the big Korean picture files (`.dds` in `NewTerrain` and `Korea\Texture`), to save about 30 GB: edit one in place and Korea changes too, so replace the file instead. It downloads no original BMS file, runs nothing it downloads, and needs no administrator rights. It is plain text: read it first if you wish.
 
 ## A tip for sharper ground
 

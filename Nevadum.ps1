@@ -6,8 +6,9 @@
     * reads the list of files of the latest version (manifest.txt) and downloads only what changed, checking every byte (SHA-256)
     * links the Korean files you already have (no extra disk space) and patches copies of your own BMS files; no BMS file is downloaded
     * adds one folder (Data\Add-On Nevadum) and one line in Theater.lst; a file of ours that you changed is never deleted, it goes to Data\Nevadum saved games
+    * changes how rain is drawn, in every theater: one line of Data\Engine\Materials\Rain.mtl and one shader file of ours; the original is saved and put back when you remove Nevadum
   What it never does
-    * change a file of Korea or of another theater, run anything it downloads, ask for administrator rights, or send anything about you
+    * change a file of Korea or of another theater (other than the rain above), run anything it downloads, ask for administrator rights, or send anything about you
 
   Normal use: double-click Nevadum.cmd. Or, in PowerShell:
     .\Nevadum.ps1             install or update        .\Nevadum.ps1 -Rollback   go back to the version before the last update
@@ -22,11 +23,12 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 public class Entry { public string Action, Path, Sha, Base, BaseSha, Line; public long Size; public List<string[]> Blobs = new List<string[]>(); }
 public class Manifest {
   public string Version = ""; public Dictionary<string, Entry> Files = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+  public const string Rain = "Engine/Materials/Rain.mtl";               // the one BMS file we change in place: its original waits in Add-On Nevadum\_bms
   static bool Hex(string s) { return s.Length == 64 && s.All(c => "0123456789abcdef".IndexOf(c) >= 0); }
   // A list of files is data from outside: every path has to stay inside the two places we own.
   static string Safe(string p, bool ours) {
     if (p.Contains("..") || p.Contains(":") || p.Contains("\\") || p.StartsWith("/")) throw new Exception("Unsafe path in the file list: " + p);
-    if (ours && !p.StartsWith("Add-On Nevadum/") && !System.Text.RegularExpressions.Regex.IsMatch(p, "^TerrData/Objects/Models/[0-9]+/[^/]+$")) throw new Exception("Unexpected path in the file list: " + p);
+    if (ours && !p.StartsWith("Add-On Nevadum/") && !System.Text.RegularExpressions.Regex.IsMatch(p, "^TerrData/Objects/Models/[0-9]+/[^/]+$") && p != Rain && !System.Text.RegularExpressions.Regex.IsMatch(p, "^Engine/Shaders/Cache/D3D11/PS/NevadumRainbow@[A-Za-z0-9]+@[0-9]+[.]sca$")) throw new Exception("Unexpected path in the file list: " + p);
     return p; }
   public static Manifest Read(string file) {
     var m = new Manifest();
@@ -48,6 +50,9 @@ public class Nevadum {
     string t = e.GetString(theirs), end = t.Contains("\r\n") ? "\r\n" : "\n"; return e.GetBytes(string.Join(end, t.Replace("\r\n", "\n").Split('\n').Select(l => key(l) != "" && d.ContainsKey(key(l)) ? d[key(l)] : l))); }
   string Root { get { return Path.Combine(Data, "Add-On Nevadum"); } } string Work { get { return Path.Combine(Data, "Add-On Nevadum", "_update"); } } string Prev { get { return Path.Combine(Data, "Add-On Nevadum", "_previous"); } }
   public string Installed { get { return Path.Combine(Root, "installed.txt"); } } string P(string r) { return Path.Combine(Data, r.Replace('/', '\\')); } string BlobFile(string h) { return Path.Combine(Work, "blobs", h + ".gz"); }
+  // A BMS file patched in place (the rain): the patch always starts from BMS's original, kept the first time we change it, and given back when Nevadum is removed.
+  static bool InPlace(Entry e) { return e.Path == Manifest.Rain && e.Base == e.Path; } string Orig(string r) { return Path.Combine(Root, "_bms", r.Replace('/', '\\')); }
+  string Src(Entry e) { return InPlace(e) && File.Exists(Orig(e.Path)) ? Orig(e.Path) : P(e.Base); }
   bool Web { get { return Source.StartsWith("https://") || Source.StartsWith("http://"); } }
   public Nevadum(string data, string source) { Data = data; Source = source.TrimEnd('/', '\\'); ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; ServicePointManager.DefaultConnectionLimit = 8; if (File.Exists(Installed)) Old = Manifest.Read(Installed); }
   static string Hash(Stream s) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant(); }
@@ -88,6 +93,8 @@ public class Nevadum {
     foreach (var e in New.Files.Values) {
       string f = P(e.Path); Entry o = null; if (Old != null) Old.Files.TryGetValue(e.Path, out o);
       if (o != null && o.Line == e.Line && File.Exists(f) && (e.Action == "C" || e.Action == "L" || new FileInfo(f).Length == e.Size)) continue;
+      if (InPlace(e)) { if (!File.Exists(Src(e)) || HashFile(Src(e)) != e.BaseSha) continue;    // a BMS of another version: its rain stays as it is
+        Todo.Add(e); foreach (var x in e.Blobs) need[x[0]] = long.Parse(x[1]); continue; }
       if (o == null && File.Exists(f)) {                                 // already there, not from us
         if (!e.Path.StartsWith("Add-On")) { if (HashFile(f) == e.Sha) continue; Problems.Add("3D model already used by something else: " + e.Path); continue; } }
       if (e.Base != "") { string b = P(e.Base);
@@ -117,7 +124,7 @@ public class Nevadum {
     if (e.Action == "C") { File.Copy(P(e.Base), to); File.SetAttributes(to, FileAttributes.Normal); return; }
     if (e.Action == "B") { using (var o = File.Create(to)) foreach (var x in e.Blobs) { Spot s; var b = here.TryGetValue(x[0], out s) ? ReadSpot(s) : Unzip(x); o.Write(b, 0, b.Length); } }
     else if (OwnTexts && e.Path == Texts) { File.WriteAllBytes(to, MergeTexts(File.ReadAllBytes(P(e.Base)), Unzip(e.Blobs[0]))); return; }
-    else { byte[] a = File.ReadAllBytes(P(e.Base)), d = Unzip(e.Blobs[0]); if (e.Action == "Z") a = Campaign(a, true); var r = Patch(a, d, (int)e.Size); if (e.Action == "Z") r = Campaign(r, false); File.WriteAllBytes(to, r); }
+    else { byte[] a = File.ReadAllBytes(Src(e)), d = Unzip(e.Blobs[0]); if (e.Action == "Z") a = Campaign(a, true); var r = Patch(a, d, (int)e.Size); if (e.Action == "Z") r = Campaign(r, false); File.WriteAllBytes(to, r); }
     if (new FileInfo(to).Length != e.Size || HashFile(to) != e.Sha) throw new Exception("Wrong result for " + e.Path + ". Nothing was installed."); }
   static byte[] Patch(byte[] a, byte[] d, int size) {
     using (var m = new MemoryStream(size)) { int p = 0; while (p < d.Length) { if (d[p] == 'C') { long i = BitConverter.ToInt64(d, p + 1), n = BitConverter.ToInt64(d, p + 9); m.Write(a, (int)i, (int)n); p += 17; } else if (d[p] == 'L') { int n = BitConverter.ToInt32(d, p + 1); m.Write(d, p + 5, n); p += 5 + n; } else throw new Exception("Damaged patch"); } return m.ToArray(); } }
@@ -143,6 +150,7 @@ public class Nevadum {
     if (Directory.Exists(Prev)) Directory.Delete(Prev, true); Directory.CreateDirectory(Prev); string log = Path.Combine(Prev, "journal.txt");
     try {
       using (var j = new StreamWriter(log)) { j.AutoFlush = true;
+        foreach (var e in Todo) if (InPlace(e) && !File.Exists(Orig(e.Path)) && File.Exists(P(e.Path)) && HashFile(P(e.Path)) == e.BaseSha) { Dir(Orig(e.Path)); File.Copy(P(e.Path), Orig(e.Path)); }
         foreach (var e in Todo) { string f = P(e.Path); bool had = File.Exists(f); if (had) { j.WriteLine("R\t" + e.Path); string b = Kept_(e.Path); Dir(b); File.Move(f, b); } else { j.WriteLine("A\t" + e.Path); Dir(f); } File.Move(Path.Combine(fresh, e.Path.Replace('/', '\\')), f); }
         foreach (var g in Gone) { j.WriteLine("R\t" + g); string b = Kept_(g); Dir(b); File.Move(P(g), b); } }
       if (File.Exists(Installed)) File.Move(Installed, Path.Combine(Prev, "installed.txt"));
@@ -155,11 +163,13 @@ public class Nevadum {
   public bool CanUndo { get { return File.Exists(Path.Combine(Prev, "journal.txt")); } } public bool WasInstalled { get { return File.Exists(Path.Combine(Prev, "installed.txt")); } }
   public void Undo() {
     Hide(); foreach (var l in File.ReadAllLines(Path.Combine(Prev, "journal.txt")).Reverse()) { var x = l.Split('\t'); string f = P(x[1]), b = Kept_(x[1]); if (x[0] == "A") { if (File.Exists(f)) File.Delete(f); } else if (File.Exists(b)) { if (File.Exists(f)) File.Delete(f); Dir(f); File.Move(b, f); } }
-    string i = Path.Combine(Prev, "installed.txt"); if (File.Exists(i)) { if (File.Exists(Installed)) File.Delete(Installed); File.Move(i, Installed); } Directory.Delete(Prev, true); }
+    string i = Path.Combine(Prev, "installed.txt"); if (File.Exists(i)) { if (File.Exists(Installed)) File.Delete(Installed); File.Move(i, Installed); } Directory.Delete(Prev, true);
+    string k = Orig(Manifest.Rain); if (File.Exists(k) && File.Exists(P(Manifest.Rain)) && HashFile(k) == HashFile(P(Manifest.Rain))) File.Delete(k); string z = Path.Combine(Root, "_bms"); if (Directory.Exists(z) && !Directory.EnumerateFiles(z, "*", SearchOption.AllDirectories).Any()) Directory.Delete(z, true); }      // back to BMS's own rain: nothing left to give back
   public int RemoveAll(string keep) {                                    // everything in our list goes; what the player added or changed is moved to safety
     var mine = new System.Collections.Concurrent.ConcurrentBag<string>(); Parallel.ForEach(Old.Files.Values, new ParallelOptions { MaxDegreeOfParallelism = 4 }, e => { if (Changed(e)) mine.Add(e.Path); });
     var safe = new HashSet<string>(mine, StringComparer.OrdinalIgnoreCase); int n = 0;
-    foreach (var e in Old.Files.Values) { string f = P(e.Path); if (File.Exists(f)) { if (!safe.Contains(e.Path)) File.Delete(f); else if (!e.Path.StartsWith("Add-On")) { File.Move(f, KeepPath(e.Path)); n++; } } Tidy(e.Path); }
+    foreach (var e in Old.Files.Values) { string f = P(e.Path); if (InPlace(e)) { if (File.Exists(Orig(e.Path)) && !safe.Contains(e.Path)) File.Copy(Orig(e.Path), f, true); continue; } if (File.Exists(f)) { if (!safe.Contains(e.Path)) File.Delete(f); else if (!e.Path.StartsWith("Add-On")) { File.Move(f, KeepPath(e.Path)); n++; } } Tidy(e.Path); }
+    if (Directory.Exists(Path.Combine(Root, "_bms"))) Directory.Delete(Path.Combine(Root, "_bms"), true);
     foreach (var x in new[] { Work, Prev }) if (Directory.Exists(x)) Directory.Delete(x, true); if (File.Exists(Installed)) File.Delete(Installed); if (File.Exists(TimesFile)) File.Delete(TimesFile);
     foreach (var f in Directory.GetFiles(Root, "*", SearchOption.AllDirectories)) { string t = Path.Combine(keep, f.Substring(Root.Length + 1)); Dir(t); string u = t; for (int i = 2; File.Exists(u); i++) u = t + "." + i; File.Move(f, u); n++; }
     Directory.Delete(Root, true); return n; }
