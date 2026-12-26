@@ -6,6 +6,7 @@
     * reads the list of files of the latest version (manifest.txt) and downloads only what changed, checking every byte (SHA-256)
     * links the Korean files you already have (no extra disk space) and patches copies of your own BMS files; no BMS file is downloaded
     * adds one folder (Data\Add-On Nevadum) and one line in Theater.lst; a file of ours that you changed is never deleted, it goes to Data\Nevadum saved games
+    * reads your own switches in Data\Add-On Nevadum\Nevadum-settings.txt (for example  cow = off): that file is yours, no update replaces it; change it, then run this again
     * changes how rain is drawn, in every theater: one line of Data\Engine\Materials\Rain.mtl and one shader file of ours; the original is saved and put back when you remove Nevadum
   What it never does
     * change a file of Korea or of another theater (other than the rain above), run anything it downloads, ask for administrator rights, or send anything about you
@@ -19,7 +20,7 @@ param([string]$BmsDir, [string]$Source = 'https://github.com/jetsun007/nevadum/r
 $ErrorActionPreference = 'Stop'
 
 $code = @'
-using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Linq; using System.Net; using System.Runtime.InteropServices; using System.Security.Cryptography; using System.Text; using System.Threading; using System.Threading.Tasks;
+using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Linq; using System.Net; using System.Runtime.InteropServices; using System.Security.Cryptography; using System.Text; using System.Text.RegularExpressions; using System.Threading; using System.Threading.Tasks;
 public class Entry { public string Action, Path, Sha, Base, BaseSha, Line; public long Size; public List<string[]> Blobs = new List<string[]>(); }
 public class Manifest {
   public string Version = ""; public Dictionary<string, Entry> Files = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
@@ -28,15 +29,30 @@ public class Manifest {
   // A list of files is data from outside: every path has to stay inside the two places we own.
   static string Safe(string p, bool ours) {
     if (p.Contains("..") || p.Contains(":") || p.Contains("\\") || p.StartsWith("/")) throw new Exception("Unsafe path in the file list: " + p);
-    if (ours && !p.StartsWith("Add-On Nevadum/") && !System.Text.RegularExpressions.Regex.IsMatch(p, "^TerrData/Objects/Models/[0-9]+/[^/]+$") && p != Rain && !System.Text.RegularExpressions.Regex.IsMatch(p, "^Engine/Shaders/Cache/D3D11/PS/NevadumRainbow@[A-Za-z0-9]+@[0-9]+[.]sca$")) throw new Exception("Unexpected path in the file list: " + p);
+    if (ours && !p.StartsWith("Add-On Nevadum/") && !Regex.IsMatch(p, "^TerrData/Objects/Models/[0-9]+/[^/]+$") && p != Rain && !Regex.IsMatch(p, "^Engine/Shaders/Cache/D3D11/PS/NevadumRainbow@[A-Za-z0-9]+@[0-9]+[.]sca$")) throw new Exception("Unexpected path in the file list: " + p);
     return p; }
-  public static Manifest Read(string file) {
-    var m = new Manifest();
+  // What a player can switch, in a file of their own (Nevadum-settings.txt). Installers before 0.2.4 only read V and F, so for them nothing changes.
+  //   S  name  usual value  a few words        a switch that exists
+  //   O  the same fields as F, then name=value  the file as it is for the player whose switch has that value; action "-" = no file at all
+  public List<string[]> Settings = new List<string[]>(); public Dictionary<string, string> Now = new Dictionary<string, string>();
+  static bool Word(string s) { return Regex.IsMatch(s, "^[a-z0-9-]{1,30}$"); }
+  static Entry Make(string[] f, string l) {
+    var e = new Entry { Action = f[1], Path = Safe(f[2], true), Size = long.Parse(f[3]), Sha = f[4], Base = f[5] == "" ? "" : Safe(f[5], false), BaseSha = f[6], Line = l };
+    foreach (var b in f[7].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) { var x = b.Split(':'); if (!Hex(x[0]) || !Regex.IsMatch(x[2], "^[0-9.]+$")) throw new Exception("Bad piece name"); e.Blobs.Add(x); }
+    return e; }
+  public static Manifest Read(string file, Dictionary<string, string> mine = null) {
+    var m = new Manifest(); var other = new List<string[]>();
     foreach (var l in File.ReadAllLines(file, Encoding.UTF8)) {
-      var f = l.Split('\t'); if (f[0] == "V") { if (!System.Text.RegularExpressions.Regex.IsMatch(f[1], "^[0-9.]+$")) throw new Exception("Bad version"); m.Version = f[1]; } if (f[0] != "F") continue;
-      var e = new Entry { Action = f[1], Path = Safe(f[2], true), Size = long.Parse(f[3]), Sha = f[4], Base = f[5] == "" ? "" : Safe(f[5], false), BaseSha = f[6], Line = l };
-      foreach (var b in f[7].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) { var x = b.Split(':'); if (!Hex(x[0]) || !System.Text.RegularExpressions.Regex.IsMatch(x[2], "^[0-9.]+$")) throw new Exception("Bad piece name"); e.Blobs.Add(x); }
-      m.Files[e.Path] = e; }
+      var f = l.Split('\t'); if (f[0] == "V") { if (!Regex.IsMatch(f[1], "^[0-9.]+$")) throw new Exception("Bad version"); m.Version = f[1]; }
+      if (f[0] == "S") { if (f.Length < 4 || !Word(f[1]) || !Word(f[2]) || !Regex.IsMatch(f[3], "^[ -~]{0,120}$")) throw new Exception("Bad setting in the file list"); m.Settings.Add(new[] { f[1], f[2], f[3], f[2] }); }
+      if (f[0] == "O" && f.Length >= 9) { Safe(f[2], true); other.Add(f); }      // checked even when its value is not the one in force
+      if (f[0] == "F") { var e = Make(f, l); m.Files[e.Path] = e; } }
+    foreach (var s in m.Settings) {                                      // the value in force: the player's if it is one we know, otherwise the usual one
+      var known = other.Select(f => f[8].Split('=')).Where(c => c.Length == 2 && c[0] == s[0] && Word(c[1]) && c[1] != s[1]).Select(c => c[1]).Distinct().ToList(); s[3] = string.Join(" | ", new[] { s[1] }.Concat(known));
+      string v; m.Now[s[0]] = mine != null && mine.TryGetValue(s[0], out v) && known.Contains(v) ? v : s[1]; }
+    foreach (var f in other) {                                           // after every F line, whatever the order of the list
+      var c = f[8].Split('='); string v; if (c.Length != 2 || !m.Now.TryGetValue(c[0], out v) || v != c[1]) continue;
+      if (f[1] == "-") m.Files.Remove(Safe(f[2], true)); else { var e = Make(f, "F\t" + string.Join("\t", f, 1, 7)); m.Files[e.Path] = e; } }
     if (m.Version == "" || m.Files.Count == 0) throw new Exception("The file list is empty or damaged."); return m; }
 }
 public class Nevadum {
@@ -67,6 +83,20 @@ public class Nevadum {
   string TimesFile { get { return Path.Combine(Root, "dates.txt"); } } Dictionary<string, string> times;
   Dictionary<string, string> Times() { lock (Todo) { if (times == null) { times = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); if (File.Exists(TimesFile)) foreach (var l in File.ReadAllLines(TimesFile)) { var x = l.Split('\t'); if (x.Length == 2) times[x[0]] = x[1]; } } return times; } }
   void Stamp() { var t = Times(); foreach (var e in Todo) t[e.Path] = new FileInfo(P(e.Path)).LastWriteTimeUtc.Ticks.ToString(); foreach (var g in Gone) t.Remove(g); File.WriteAllLines(TimesFile, t.Select(x => x.Key + "\t" + x.Value)); }
+  // The player's switches: a small text file of theirs, outside our list of files, so no update, rollback or check ever replaces it. installed.txt holds the files as they really are.
+  public string Mine { get { return Path.Combine(Root, "Nevadum-settings.txt"); } }
+  Dictionary<string, string> Wishes() {
+    var d = new Dictionary<string, string>(); if (!File.Exists(Mine)) return d;
+    foreach (var l in File.ReadAllLines(Mine)) { var x = Regex.Match(l, @"^\s*([A-Za-z0-9-]+)\s*[=:]\s*([A-Za-z0-9-]+)\s*(#.*)?$"); if (!x.Success) continue; string v = x.Groups[2].Value.ToLowerInvariant();
+      d[x.Groups[1].Value.ToLowerInvariant()] = v == "no" || v == "false" || v == "0" ? "off" : v == "yes" || v == "true" || v == "1" ? "on" : v; }
+    return d; }
+  public string State { get { return string.Join(", ", New.Settings.Select(s => s[0] + " = " + New.Now[s[0]])); } }
+  public void Offer() {                                                 // writes the file the first time, and adds a switch that is new; a line the player wrote is never changed
+    var w = Wishes(); var add = New.Settings.Where(s => !w.ContainsKey(s[0])).ToList(); if (add.Count == 0) return; var t = new StringBuilder();
+    if (!File.Exists(Mine)) t.Append("# Nevadum - your own settings. This file is yours: no update of Nevadum replaces it.\r\n# Change a value, save, close BMS, then run Nevadum.cmd again. Everybody gets the same files; this only says what you want to see.\r\n");
+    else { string had = File.ReadAllText(Mine); if (had.Length > 0 && !had.EndsWith("\n")) t.Append("\r\n"); }
+    foreach (var s in add) t.Append("\r\n# " + s[0] + " = " + s[3] + "     " + s[2] + "\r\n" + s[0] + " = " + s[1] + "\r\n");
+    File.AppendAllText(Mine, t.ToString()); }
   string Keep { get { return Path.Combine(Data, "Nevadum saved games"); } } public int Kept;
   string KeepPath(string r) { string t = Path.Combine(Keep, (r.StartsWith("Add-On Nevadum/") ? r.Substring(15) : r).Replace('/', '\\')), u = t; for (int i = 2; File.Exists(u); i++) u = t + "." + i; Dir(u); return u; }
   void Save(string r) { Entry o; if (Old != null && Old.Files.TryGetValue(r, out o) && Changed(o)) { File.Copy(P(r), KeepPath(r)); Interlocked.Increment(ref Kept); } }
@@ -89,7 +119,7 @@ public class Nevadum {
   public void Look() {                                                  // what changed, and is this copy of BMS the one we know?
     Directory.CreateDirectory(Work); string m = Path.Combine(Work, "manifest.txt");
     if (Web) Fetch(Source + "/latest/download/manifest.txt", m); else File.Copy(Path.Combine(Source, "manifest.txt"), m, true);
-    New = Manifest.Read(m); var seen = new Dictionary<string, string>(); var need = new Dictionary<string, long>();
+    New = Manifest.Read(m, Wishes()); var seen = new Dictionary<string, string>(); var need = new Dictionary<string, long>();
     foreach (var e in New.Files.Values) {
       string f = P(e.Path); Entry o = null; if (Old != null) Old.Files.TryGetValue(e.Path, out o);
       if (o != null && o.Line == e.Line && File.Exists(f) && (e.Action == "C" || e.Action == "L" || new FileInfo(f).Length == e.Size)) continue;
@@ -223,14 +253,15 @@ try {
       throw "$($n.Problems.Count) file(s) differ. Run the BMS updater, then try again; if it still fails, send us these lines."
     }
     if ($n.OwnTexts) { Say '  You have changed Campaign\Strings.txt: your version is kept, and Nevadum only adds its own names to a copy of it.' }
+    if ($n.New.Settings.Count) { Say "  Your settings: $($n.State)   (to change them: Data\Add-On Nevadum\Nevadum-settings.txt, then run this again)" }
     if ($n.Weather) { Say "  $($n.Weather) weather map file(s) are not in your BMS: Nevadum does without them." }
-    if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { $n.Hide(); Set-Line $true }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
+    if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { $n.Hide(); Set-Line $true; $n.Offer() }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
     else {
       $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($data))).AvailableFreeSpace
       $from = if ($n.Old) { "$($n.Old.Version) -> " } else { '' }
       Say ("  Version {0}{1}: {2} file(s) to write, {3:N2} GB to download, {4:N1} GB of disk during the work ({5:N0} GB free)." -f $from, $n.New.Version, $n.Todo.Count, ($n.Download / 1e9), ($n.Space() / 1e9), ($free / 1e9)) 'White'
       if ($n.Space() + 1GB -gt $free) { throw 'Not enough free disk space.' }
-      if (-not $Check -and (Ask '  Go?')) { Wait-Apply $n; Set-Line $true; if ($n.Kept) { Say "  $($n.Kept) file(s) you had changed are kept in 'Data\Nevadum saved games'." 'Yellow' }; Say "  Nevadum $($n.New.Version) is installed. In the BMS launcher, choose the theater Nevadum." 'Green' }
+      if (-not $Check -and (Ask '  Go?')) { Wait-Apply $n; Set-Line $true; $n.Offer(); if ($n.Kept) { Say "  $($n.Kept) file(s) you had changed are kept in 'Data\Nevadum saved games'." 'Yellow' }; Say "  Nevadum $($n.New.Version) is installed. In the BMS launcher, choose the theater Nevadum." 'Green' }
     }
   }
   $code = 0
