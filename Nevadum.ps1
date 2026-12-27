@@ -6,7 +6,7 @@
     * reads the list of files of the latest version (manifest.txt) and downloads only what changed, checking every byte (SHA-256)
     * links the Korean files you already have (no extra disk space) and patches copies of your own BMS files; no BMS file is downloaded
     * adds one folder (Data\Add-On Nevadum) and one line in Theater.lst; a file of ours that you changed is never deleted, it goes to Data\Nevadum saved games
-    * reads your own switches in Data\Add-On Nevadum\Nevadum-settings.txt (for example  cow = off): that file is yours, no update replaces it; change it, then run this again
+    * reads your own switches in Data\Add-On Nevadum\Nevadum-settings.txt (for example  cow = off  or  eiffel = off): that file is yours, no update replaces it; change it, then run this again
     * changes how rain is drawn, in every theater: one line of Data\Engine\Materials\Rain.mtl and one shader file of ours; the original is saved and put back when you remove Nevadum
   What it never does
     * change a file of Korea or of another theater (other than the rain above), run anything it downloads, ask for administrator rights, or send anything about you
@@ -255,7 +255,8 @@ try {
     if ($n.OwnTexts) { Say '  You have changed Campaign\Strings.txt: your version is kept, and Nevadum only adds its own names to a copy of it.' }
     if ($n.New.Settings.Count) { Say "  Your settings: $($n.State)   (to change them: Data\Add-On Nevadum\Nevadum-settings.txt, then run this again)" }
     if ($n.Weather) { Say "  $($n.Weather) weather map file(s) are not in your BMS: Nevadum does without them." }
-    if (-not ($n.Todo.Count + $n.Gone.Count)) { if (-not $Check) { $n.Hide(); Set-Line $true; $n.Offer() }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
+    # A version that changes no file of yours (0.2.5 with every switch as usual) is still written down, so that installed.txt says the truth and -Rollback goes back to the one before.
+    if (-not ($n.Todo.Count + $n.Gone.Count) -and $n.Old -and $n.Old.Version -eq $n.New.Version) { if (-not $Check) { $n.Hide(); Set-Line $true; $n.Offer() }; Say "  Nevadum $($n.New.Version) is up to date. Have a good flight." 'Green' }
     else {
       $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($data))).AvailableFreeSpace
       $from = if ($n.Old) { "$($n.Old.Version) -> " } else { '' }
